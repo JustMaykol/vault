@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0A0C0B">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#0A0C0B;--card:#131715;--ink:#EDF3EF;--mute:#93A199;--line:#232B27;--edge:#3A463F;--accent:#4ADE80;--onaccent:#05140B;--warn:#FFC266;--bad:#FF7B72}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'JetBrains Mono',ui-monospace,monospace;-webkit-tap-highlight-color:transparent}
+#rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.fall{animation:fall linear infinite}@keyframes fall{from{transform:translateY(-240px)}to{transform:translateY(1100px)}}
+.paused .fall{animation-play-state:paused}
+main{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:22px 20px 20px;display:flex;flex-direction:column}
+.screen{flex:1;display:flex;flex-direction:column;gap:14px}
+button,input{font:inherit;color:var(--ink)}
+button{cursor:pointer;min-height:48px;min-width:48px;border:1px solid var(--edge);border-radius:2px;background:transparent;font-size:13px;font-weight:700;padding:0 14px}
+button:disabled{opacity:.7;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.wide{width:100%;min-height:54px;flex:none}
+.ghost{border:0;color:var(--accent);text-decoration:underline;text-underline-offset:4px;padding:0 6px}
+.danger{color:var(--bad);border-color:#6B2E2A}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}
+.push{margin-top:auto}
+h2{margin:0;font-size:22px;text-transform:lowercase;overflow-wrap:anywhere}h2::before{content:'> ';color:var(--accent)}
+.lbl{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.center{text-align:center}
+.field{width:100%;height:50px;background:transparent;border:0;border-bottom:1px solid var(--edge);border-radius:0;padding:0;font-size:16px}
+input::placeholder{color:#6E7C74}
+.box{height:54px;border:1px solid var(--edge);border-radius:2px;background:#0F1311;text-align:center;padding:0 12px}
+.hero{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:20px;text-align:center}
+.hero b{font-size:28px}.hero b i{font-style:normal;color:var(--accent)}.hero p{margin:0;font-size:13px;color:var(--mute)}
+.appicon{width:96px;height:96px;border:1px solid var(--accent);background:#0F1F16;display:flex;align-items:center;justify-content:center;color:var(--accent);position:relative;overflow:hidden}
+.scanning.appicon,.busy .appicon{animation:glow 1.6s ease-in-out infinite}
+.scanning.appicon::after,.busy .appicon::after{content:'';position:absolute;left:0;right:0;top:-6px;height:3px;background:var(--accent);box-shadow:0 0 14px 4px #4ADE8088;animation:scan 1.6s linear infinite}
+.scanning.appicon:not(.busy *),.scanning.appicon::after{animation-iteration-count:2}
+.busy .appicon,.busy .appicon::after{animation-iteration-count:infinite}
+@keyframes scan{to{top:100px}}@keyframes glow{50%{box-shadow:0 0 32px #4ADE8066}}
+.codewrap{position:relative}
+.code{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.digit{height:56px;border:1px solid var(--edge);border-radius:2px;background:#0F1311;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--accent)}
+#code{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+.codewrap:focus-within .digit.act{border-color:var(--accent)}
+.err .digit,.err.box{border-color:var(--bad);color:var(--bad)}
+.glitch{animation:gl .8s steps(1) 1}
+@keyframes gl{0%{transform:none}10%{transform:translateX(-6px);filter:drop-shadow(5px 0 0 #3DE1F5)}25%{transform:translateX(5px);filter:drop-shadow(-5px 0 0 #FF2E88)}40%{transform:skewX(8deg)}55%{transform:translateX(-2px);filter:drop-shadow(3px 0 0 #3DE1F5)}70%,100%{transform:none;filter:none}}
+.msg{margin:0;font-size:13px;color:var(--bad);text-align:center}.msg:empty{display:none}
+.setup{border:1px solid var(--line);background:var(--card);padding:12px;font-size:13px;color:var(--mute)}.setup strong{display:block;color:var(--ink);overflow-wrap:anywhere;margin-top:6px}
+.alert{width:100%;display:flex;align-items:center;gap:8px;background:#1C170D;border-color:#4A3B1E;color:var(--warn);text-align:left}
+.alert i{width:8px;height:8px;background:var(--warn)}
+.sec{width:100%;display:flex;align-items:center;gap:8px;padding:0;border:0;border-bottom:1px solid var(--edge);border-radius:0;color:var(--accent);text-align:left}
+.sec svg{transition:transform .2s}.sec[aria-expanded=false] svg{transform:rotate(-90deg)}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0}
+.intro .item{animation:rowin .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rowin{0%{opacity:0;transform:translateX(-40px);box-shadow:-3px 0 0 var(--accent)}60%{opacity:1;transform:none;box-shadow:-3px 0 0 var(--accent)}100%{box-shadow:-3px 0 0 transparent}}
+.item.hit{animation:hit .9s ease}@keyframes hit{25%{background:#4ADE8055}}
+.logo{width:42px;height:42px;flex:none;border:1px solid var(--line);border-radius:2px;background:#111613;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--accent)}
+.logo.card{border:0;color:#fff}
+.name{margin:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.meta{margin:2px 0 0;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.meta.bad{color:var(--warn)}
+.meta .pinv{color:var(--accent);font-size:18px;letter-spacing:.2em}
+.empty{margin:auto 0;text-align:center}.empty p{margin:6px 0}
+.head{display:flex;align-items:center;gap:10px}.head h2{flex:1;text-align:center;font-size:18px}.head .spacer{width:64px;flex:none}.head .ghost{width:64px;text-align:left}
+.block{border-bottom:1px solid var(--line);padding-bottom:10px}
+.value{margin:0;font-size:16px;overflow-wrap:anywhere}
+.meter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.meter span{height:4px;background:var(--line)}
+.meter[data-n="1"] span:nth-child(-n+1),.meter[data-n="2"] span:nth-child(-n+2){background:var(--warn)}
+.meter[data-n="3"] span:nth-child(-n+3),.meter[data-n="4"] span{background:var(--accent)}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--mute)}
+.tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--ink)}
+.gen{display:flex;align-items:center;justify-content:center;flex:none;width:52px;padding:0;color:var(--accent)}
+.gen.spin{animation:glow .5s}.gen.spin svg{animation:spin .5s ease}@keyframes spin{to{transform:rotate(360deg)}}
+.pin{height:72px;font-size:30px;text-align:center;letter-spacing:.3em;color:var(--accent)}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--accent)}
+.chips{display:flex;gap:8px}
+.chips button{flex:1;color:var(--mute);border-color:var(--line);padding:0 4px;background:var(--bg)}
+.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.swatch[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
+.favrow{display:flex;align-items:center;height:48px}.favrow input{width:22px;height:22px;accent-color:var(--accent)}
+#toast{position:fixed;z-index:3;left:20px;right:20px;bottom:86px;max-width:440px;margin:0 auto;min-height:48px;display:flex;align-items:center;justify-content:center;background:#10221A;border:1px solid var(--accent);color:var(--accent);font-size:13px;font-weight:700;padding:8px 12px;text-align:center}
+#sheet{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.75);display:flex;align-items:flex-end;justify-content:center}
+#sheet>div{width:100%;max-width:480px;background:var(--card);border-top:1px solid #6B2E2A;padding:24px 20px;display:flex;flex-direction:column;gap:12px}
+#demo{font-size:12px;color:var(--warn);text-align:center;margin:0 0 10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<svg id="rain" aria-hidden="true"></svg>
+<main>
+  <p id="demo" hidden>demo mode · sample data, nothing is saved</p>
+
+  <form id="gate" class="screen" autocomplete="off">
+    <div class="hero">
+      <div class="appicon scanning"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="10" width="16" height="11"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M9.5 14l2 1.75-2 1.75M13 17.5h2.5"/></svg></div>
+      <b>vault<i>_</i></b>
+      <p id="state">loading</p>
+    </div>
+    <div class="setup push" id="setup" hidden>in Google Authenticator tap +, "Enter a setup key" (time based):<strong id="secret"></strong></div>
+    <div id="fields" class="push screen" style="flex:none">
+      <p class="meta center" id="hint" hidden>8+ characters. if you forget it, your data cannot be recovered.</p>
+      <div><label class="lbl center" for="master">master</label><input id="master" class="field box" type="password" autocomplete="off" required></div>
+      <div id="fConfirm" hidden><label class="lbl center" for="confirm">repeat</label><input id="confirm" class="field box" type="password" autocomplete="off"></div>
+      <div id="fCode"><label class="lbl center" for="code">code</label>
+        <div class="codewrap"><div class="code" id="boxes" aria-hidden="true"><div class="digit"></div><div class="digit"></div><div class="digit"></div><div class="digit"></div><div class="digit"></div><div class="digit"></div></div>
+        <input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div></div>
+      <p class="msg" id="gateMsg" role="alert"></p>
+      <button class="primary wide" id="gateBtn" disabled>Enter</button>
+    </div>
+  </form>
+
+  <section id="list" class="screen" hidden>
+    <div class="row"><h2 class="grow">vault</h2><button type="button" id="lock">Lock</button></div>
+    <input id="search" class="field" placeholder="search" aria-label="search" autocomplete="off">
+    <button type="button" class="alert" id="alertBtn" hidden><i></i><span class="grow" id="alertText"></span><span>›</span></button>
+    <div id="items" style="display:flex;flex-direction:column;gap:6px"></div>
+    <button type="button" class="primary wide push" id="add">+ New Item</button>
+  </section>
+
+  <section id="detail" class="screen" hidden></section>
+  <section id="alerts" class="screen" hidden></section>
+  <form id="edit" class="screen" hidden autocomplete="off"></form>
+</main>
+<div id="toast" role="status" hidden></div>
+<div id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <p class="name" id="sheetTitle"></p><p class="meta">this can't be undone.</p>
+  <button type="button" class="wide" id="yes" style="background:var(--bad);border-color:var(--bad);color:#1A0605">Delete</button>
+  <button type="button" class="wide" id="no">Keep</button>
+</div></div>
+
+<script>
+const ITERATIONS = 600000, LOCK_MS = 5 * 60 * 1000, DAY = 86400000;
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+// Demo mode (?demo=1) never calls the server, so the real vault stays locked.
+const DEMO = document.body.hasAttribute('data-demo');
+let key = null, items = [], meta = null, editing = null, lastActive = Date.now(), session = 0, token = null, enrolled = false;
+
+const call = (name, ...args) => DEMO ? Promise.resolve() : new Promise((ok, fail) =>
+  google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[name](...args));
+const b64 = buf => 'v1:' + btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s.slice(3)), c => c.charCodeAt(0));
+
+async function derive(password, salt, iterations) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+// "aad" binds each blob to its row, so rows cannot be swapped unnoticed.
+async function seal(k, aad, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(aad) },
+    k, enc.encode(JSON.stringify(obj)));
+  return { iv: b64(iv), data: b64(data) };
+}
+async function open_(k, aad, iv, data) {
+  const out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv), additionalData: enc.encode(aad) },
+    k, unb64(data));
+  return JSON.parse(dec.decode(out));
+}
+
+/* ---------- small helpers ---------- */
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n[k] = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  n.append(...kids.filter(k => k != null && k !== false && k !== ''));
+  return n;
+}
+const btn = (text, fn, cls, attrs) => el('button', { type: 'button', class: cls, onclick: fn, ...attrs }, text);
+function svg(paths, size = 22, fill = false) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const set = (n, o) => { for (const k in o) n.setAttribute(k, o[k]); };
+  set(s, { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': 'true',
+    fill: fill || 'none', stroke: fill ? 'none' : 'currentColor', 'stroke-width': 2 });
+  for (const d of paths) { const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', d); s.append(p); }
+  return s;
+}
+const RELOAD = ['M20 11a8 8 0 0 0-14.9-3M4 4v4.5h4.5', 'M4 13a8 8 0 0 0 14.9 3M20 20v-4.5h-4.5'];
+const CARD = ['M3 5h18v14H3z', 'M3 10h18'];
+// Icons ship inside the page (Simple Icons), so no outside service learns which accounts exist.
+const ICONS = {"discord":["5865F2","M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z","discord.com"],"gmail":["EA4335","M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z","mail.google.com"],"google":["4285F4","M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z","google.com"],"github":["FFFFFF","M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12","github.com"],"netflix":["E50914","m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z","netflix.com"],"spotify":["1ED760","M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z","spotify.com"],"instagram":["FF0069","M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077","instagram.com"],"facebook":["0866FF","M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z","facebook.com"],"whatsapp":["25D366","M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z","web.whatsapp.com"],"x":["FFFFFF","M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z","x.com"],"youtube":["FF0000","M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z","youtube.com"],"tiktok":["FFFFFF","M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z","tiktok.com"],"steam":["FFFFFF","M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z","store.steampowered.com"],"twitch":["9146FF","M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z","twitch.tv"],"reddit":["FF4500","M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z","reddit.com"],"telegram":["26A5E4","M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z","web.telegram.org"],"binance":["F0B90B","M16.624 13.9202l2.7175 2.7154-7.353 7.353-7.353-7.352 2.7175-2.7164 4.6355 4.6595 4.6356-4.6595zm4.6366-4.6366L24 12l-2.7154 2.7164L18.5682 12l2.6924-2.7164zm-9.272.001l2.7163 2.6914-2.7164 2.7174v-.001L9.2721 12l2.7164-2.7154zm-9.2722-.001L5.4088 12l-2.6914 2.6924L0 12l2.7164-2.7164zM11.9885.0115l7.353 7.329-2.7174 2.7154-4.6356-4.6356-4.6355 4.6595-2.7174-2.7154 7.353-7.353z","binance.com"],"paypal":["FFFFFF","M15.607 4.653H8.941L6.645 19.251H1.82L4.862 0h7.995c3.754 0 6.375 2.294 6.473 5.513-.648-.478-2.105-.86-3.722-.86m6.57 5.546c0 3.41-3.01 6.853-6.958 6.853h-2.493L11.595 24H6.74l1.845-11.538h3.592c4.208 0 7.346-3.634 7.153-6.949a5.24 5.24 0 0 1 2.848 4.686M9.653 5.546h6.408c.907 0 1.942.222 2.363.541-.195 2.741-2.655 5.483-6.441 5.483H8.714Z","paypal.com"],"apple":["FFFFFF","M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701","apple.com"],"dropbox":["0061FF","M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z","dropbox.com"],"notion":["FFFFFF","M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z","notion.com"],"figma":["F24E1E","M15.852 8.981h-4.588V0h4.588c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.491-4.49 4.491zM12.735 7.51h3.117c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-3.117V7.51zm0 1.471H8.148c-2.476 0-4.49-2.014-4.49-4.49S5.672 0 8.148 0h4.588v8.981zm-4.587-7.51c-1.665 0-3.019 1.355-3.019 3.019s1.354 3.02 3.019 3.02h3.117V1.471H8.148zm4.587 15.019H8.148c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h4.588v8.98zM8.148 8.981c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h3.117V8.981H8.148zM8.172 24c-2.489 0-4.515-2.014-4.515-4.49s2.014-4.49 4.49-4.49h4.588v4.441c0 2.503-2.047 4.539-4.563 4.539zm-.024-7.51a3.023 3.023 0 0 0-3.019 3.019c0 1.665 1.365 3.019 3.044 3.019 1.705 0 3.093-1.376 3.093-3.068v-2.97H8.148zm7.704 0h-.098c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h.098c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.49-4.49 4.49zm-.097-7.509c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h.098c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-.098z","figma.com"],"udemy":["A435F0","M12 0L5.81 3.573v3.574l6.189-3.574 6.191 3.574V3.573zM5.81 10.148v8.144c0 1.85.589 3.243 1.741 4.234S10.177 24 11.973 24s3.269-.482 4.448-1.474c1.179-.991 1.768-2.439 1.768-4.314v-8.064h-3.242v7.85c0 2.036-1.509 3.055-2.948 3.055-1.428 0-2.947-.991-2.947-3.027v-7.878z","udemy.com"],"zoom":["0B5CFF","M5.033 14.649H.743a.74.74 0 0 1-.686-.458.74.74 0 0 1 .16-.808L3.19 10.41H1.06A1.06 1.06 0 0 1 0 9.35h3.957c.301 0 .57.18.686.458a.74.74 0 0 1-.161.808L1.51 13.59h2.464c.585 0 1.06.475 1.06 1.06zM24 11.338c0-1.14-.927-2.066-2.066-2.066-.61 0-1.158.265-1.537.686a2.061 2.061 0 0 0-1.536-.686c-1.14 0-2.066.926-2.066 2.066v3.311a1.06 1.06 0 0 0 1.06-1.06v-2.251a1.004 1.004 0 0 1 2.013 0v2.251c0 .586.474 1.06 1.06 1.06v-3.311a1.004 1.004 0 0 1 2.012 0v2.251c0 .586.475 1.06 1.06 1.06zM16.265 12a2.728 2.728 0 1 1-5.457 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0zm-4.82 0a2.728 2.728 0 1 1-5.458 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0z","zoom.us"],"pinterest":["BD081C","M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z","pinterest.com"],"snapchat":["FFFC00","M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.509.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z","snapchat.com"],"epicgames":["FFFFFF","M3.537 0C2.165 0 1.66.506 1.66 1.879V18.44a4.262 4.262 0 00.02.433c.031.3.037.59.316.92.027.033.311.245.311.245.153.075.258.13.43.2l8.335 3.491c.433.199.614.276.928.27h.002c.314.006.495-.071.928-.27l8.335-3.492c.172-.07.277-.124.43-.2 0 0 .284-.211.311-.243.28-.33.285-.621.316-.92a4.261 4.261 0 00.02-.434V1.879c0-1.373-.506-1.88-1.878-1.88zm13.366 3.11h.68c1.138 0 1.688.553 1.688 1.696v1.88h-1.374v-1.8c0-.369-.17-.54-.523-.54h-.235c-.367 0-.537.17-.537.539v5.81c0 .369.17.54.537.54h.262c.353 0 .523-.171.523-.54V8.619h1.373v2.143c0 1.144-.562 1.71-1.7 1.71h-.694c-1.138 0-1.7-.566-1.7-1.71V4.82c0-1.144.562-1.709 1.7-1.709zm-12.186.08h3.114v1.274H6.117v2.603h1.648v1.275H6.117v2.774h1.74v1.275h-3.14zm3.816 0h2.198c1.138 0 1.7.564 1.7 1.708v2.445c0 1.144-.562 1.71-1.7 1.71h-.799v3.338h-1.4zm4.53 0h1.4v9.201h-1.4zm-3.13 1.235v3.392h.575c.354 0 .523-.171.523-.54V4.965c0-.368-.17-.54-.523-.54zm-3.74 10.147a1.708 1.708 0 01.591.108 1.745 1.745 0 01.49.299l-.452.546a1.247 1.247 0 00-.308-.195.91.91 0 00-.363-.068.658.658 0 00-.28.06.703.703 0 00-.224.163.783.783 0 00-.151.243.799.799 0 00-.056.299v.008a.852.852 0 00.056.31.7.7 0 00.157.245.736.736 0 00.238.16.774.774 0 00.303.058.79.79 0 00.445-.116v-.339h-.548v-.565H7.37v1.255a2.019 2.019 0 01-.524.307 1.789 1.789 0 01-.683.123 1.642 1.642 0 01-.602-.107 1.46 1.46 0 01-.478-.3 1.371 1.371 0 01-.318-.455 1.438 1.438 0 01-.115-.58v-.008a1.426 1.426 0 01.113-.57 1.449 1.449 0 01.312-.46 1.418 1.418 0 01.474-.309 1.58 1.58 0 01.598-.111 1.708 1.708 0 01.045 0zm11.963.008a2.006 2.006 0 01.612.094 1.61 1.61 0 01.507.277l-.386.546a1.562 1.562 0 00-.39-.205 1.178 1.178 0 00-.388-.07.347.347 0 00-.208.052.154.154 0 00-.07.127v.008a.158.158 0 00.022.084.198.198 0 00.076.066.831.831 0 00.147.06c.062.02.14.04.236.061a3.389 3.389 0 01.43.122 1.292 1.292 0 01.328.17.678.678 0 01.207.24.739.739 0 01.071.337v.008a.865.865 0 01-.081.382.82.82 0 01-.229.285 1.032 1.032 0 01-.353.18 1.606 1.606 0 01-.46.061 2.16 2.16 0 01-.71-.116 1.718 1.718 0 01-.593-.346l.43-.514c.277.223.578.335.9.335a.457.457 0 00.236-.05.157.157 0 00.082-.142v-.008a.15.15 0 00-.02-.077.204.204 0 00-.073-.066.753.753 0 00-.143-.062 2.45 2.45 0 00-.233-.062 5.036 5.036 0 01-.413-.113 1.26 1.26 0 01-.331-.16.72.72 0 01-.222-.243.73.73 0 01-.082-.36v-.008a.863.863 0 01.074-.359.794.794 0 01.214-.283 1.007 1.007 0 01.34-.185 1.423 1.423 0 01.448-.066 2.006 2.006 0 01.025 0zm-9.358.025h.742l1.183 2.81h-.825l-.203-.499H8.623l-.198.498h-.81zm2.197.02h.814l.663 1.08.663-1.08h.814v2.79h-.766v-1.602l-.711 1.091h-.016l-.707-1.083v1.593h-.754zm3.469 0h2.235v.658h-1.473v.422h1.334v.61h-1.334v.442h1.493v.658h-2.255zm-5.3.897l-.315.793h.624zm-1.145 5.19h8.014l-4.09 1.348z","epicgames.com"],"playstation":["0070D1","M8.984 2.596v17.547l3.915 1.261V6.688c0-.69.304-1.151.794-.991.636.18.76.814.76 1.505v5.875c2.441 1.193 4.362-.002 4.362-3.152 0-3.237-1.126-4.675-4.438-5.827-1.307-.448-3.728-1.186-5.39-1.502zm4.656 16.241l6.296-2.275c.715-.258.826-.625.246-.818-.586-.192-1.637-.139-2.357.123l-4.205 1.5V14.98l.24-.085s1.201-.42 2.913-.615c1.696-.18 3.785.03 5.437.661 1.848.601 2.04 1.472 1.576 2.072-.465.6-1.622 1.036-1.622 1.036l-8.544 3.107V18.86zM1.807 18.6c-1.9-.545-2.214-1.668-1.352-2.32.801-.586 2.16-1.052 2.16-1.052l5.615-2.013v2.313L4.205 17c-.705.271-.825.632-.239.826.586.195 1.637.15 2.343-.12L8.247 17v2.074c-.12.03-.256.044-.39.073-1.939.331-3.996.196-6.038-.479z","playstation.com"],"uber":["FFFFFF","M0 7.97v4.958c0 1.867 1.302 3.101 3 3.101.826 0 1.562-.316 2.094-.87v.736H6.27V7.97H5.082v4.888c0 1.257-.85 2.106-1.947 2.106-1.11 0-1.946-.827-1.946-2.106V7.971H0zm7.44 0v7.925h1.13v-.725c.521.532 1.257.86 2.06.86a3.006 3.006 0 0 0 3.034-3.01 3.01 3.01 0 0 0-3.033-3.024 2.86 2.86 0 0 0-2.049.861V7.971H7.439zm9.869 2.038c-1.687 0-2.965 1.37-2.965 3 0 1.72 1.334 3.01 3.066 3.01 1.053 0 1.913-.463 2.49-1.233l-.826-.611c-.43.577-.996.847-1.664.847-.973 0-1.753-.7-1.912-1.64h4.697v-.373c0-1.72-1.222-3-2.886-3zm6.295.068c-.634 0-1.098.294-1.381.758v-.713h-1.131v5.774h1.142V12.61c0-.894.544-1.47 1.291-1.47H24v-1.065h-.396zm-6.319.928c.85 0 1.564.588 1.756 1.47H15.52c.203-.882.916-1.47 1.765-1.47zm-6.732.012c1.086 0 1.98.883 1.98 2.004a1.993 1.993 0 0 1-1.98 2.001A1.989 1.989 0 0 1 8.56 13.02a1.99 1.99 0 0 1 1.992-2.004z","uber.com"]};
+const COLORS = { blue: '#1F4FD1', orange: '#B4530A', black: '#2B2F2D', red: '#B91C2C', purple: '#6D3BC4' };
+function brandOf(name) {
+  const words = (name || '').toLowerCase().split(/[^a-z0-9]+/);
+  return ICONS[words.join('')] || words.map(w => Object.hasOwn(ICONS, w) && ICONS[w]).find(Boolean) || null;
+}
+const typeOf = i => i.type || 'password';
+function logo(it) {
+  if (typeOf(it) === 'pin') return el('div', { class: 'logo card', style: 'background:' + (COLORS[it.color] || COLORS.blue) }, svg(CARD, 24));
+  const b = brandOf(it.site);
+  return el('div', { class: 'logo' }, b ? svg([b[1]], 22, '#' + b[0]) : (it.site || '').slice(0, 2).toUpperCase());
+}
+
+// Rough estimate: enough to flag bad choices, not a guarantee.
+function bitsOf(pw) {
+  const pool = (/[a-z]/.test(pw) ? 26 : 0) + (/[A-Z]/.test(pw) ? 26 : 0) + (/\d/.test(pw) ? 10 : 0) + (/[^a-zA-Z0-9]/.test(pw) ? 30 : 0);
+  let bits = Math.min(pw.length, new Set(pw).size * 2) * Math.log2(pool || 1);
+  if (/password|qwerty|contrase|123456|abcdef|admin|iloveyou/i.test(pw)) bits -= 30;
+  if (/(19|20)\d\d/.test(pw)) bits -= 10;
+  return bits;
+}
+// PINs are short by nature, so only flag the ones people guess first.
+function weakPin(p) {
+  return /^(\d)\1+$/.test(p) || '01234567890123'.includes(p) || '98765432109876'.includes(p) ||
+    /^(\d\d)\1+$/.test(p) || /^(19|20)\d\d$/.test(p) || ['1122', '2580', '1004'].includes(p);
+}
+function levelOf(type, value) {
+  if (!value) return 0;
+  if (type === 'pin') return value.length < 4 || weakPin(value) ? 1 : 4;
+  const b = bitsOf(value);
+  return b < 50 ? 1 : b < 70 ? 2 : b < 90 ? 3 : 4;
+}
+function meterEl(type, value) {
+  const n = levelOf(type, value);
+  return el('div', { class: 'meter', 'data-n': n, role: 'img', 'aria-label': 'strength ' + ['none', 'weak', 'fair', 'good', 'strong'][n] },
+    el('span'), el('span'), el('span'), el('span'));
+}
+const dueOf = i => i.rotate ? (i.changedAt || Date.now()) + i.rotate * DAY : 0;
+function problems(it) {
+  const out = [], type = typeOf(it);
+  if (levelOf(type, it.password) === 1) out.push('weak');
+  if (items.some(o => o.id !== it.id && typeOf(o) === type && o.password === it.password)) out.push(type === 'pin' ? 'reused pin' : 'reused password');
+  const due = dueOf(it);
+  if (due && due < Date.now()) out.push('rotate now');
+  else if (due && due - Date.now() <= 7 * DAY) out.push('rotate soon');
+  return out;
+}
+function safeUrl(u) {
+  if (!u) return '';
+  try {
+    const x = new URL(/^[a-z]+:/i.test(u) ? u : 'https://' + u);
+    return x.protocol === 'https:' || x.protocol === 'http:' ? x.href : '';
+  } catch (e) { return ''; }
+}
+const linkOf = it => safeUrl(it.url) || (brandOf(it.site) ? 'https://' + brandOf(it.site)[2] : '');
+
+/* ---------- clipboard ---------- */
+let toastTimer = 0, clearTimer = 0, clearAt = 0;
+function toast(text) {
+  $('toast').textContent = text; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 2600);
+}
+// Browsers only let a visible page touch the clipboard, so a missed clear is retried on return.
+async function clearClipboard() {
+  if (!clearAt || Date.now() < clearAt) return;
+  if (Date.now() - clearAt > 5 * 60000) { clearAt = 0; return; }
+  try { await navigator.clipboard.writeText(''); clearAt = 0; } catch (e) {}
+}
+async function copy(text, secret, button) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const t = el('textarea'); t.value = text; document.body.append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove();
+    if (!ok) return toast('copy failed');
+  }
+  clearTimeout(clearTimer); clearAt = 0;
+  if (secret) { clearAt = Date.now() + 30000; clearTimer = setTimeout(clearClipboard, 30100); }
+  toast(secret ? 'copied · auto-clear 30s' : 'copied');
+  if (button) {
+    button.textContent = '✓ Copied';
+    const row = button.closest('.item');
+    if (row) { row.classList.remove('hit'); void row.offsetWidth; row.classList.add('hit'); }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+  }
+}
+
+/* ---------- navigation (Android back returns to the list) ---------- */
+let screen = 'gate', current = null, guard = false;
+const PARENT = { detail: 'list', alerts: 'list', edit: 'list' };
+const hist = () => window.google?.script?.history;
+function pushGuard() {
+  if (guard) return;
+  guard = true;
+  if (hist()) hist().push({ v: 'app' }); else history.pushState({ v: 'app' }, '');
+}
+function onBack() {
+  guard = false;
+  if (!key) return;
+  if (!$('sheet').hidden) { $('sheet').hidden = true; pushGuard(); return; }
+  if (screen === 'edit') back(); else if (PARENT[screen]) show(PARENT[screen]);
+}
+if (hist()) hist().setChangeHandler(onBack); else addEventListener('popstate', onBack);
+
+let origin = 'list';
+function back() { show(screen === 'edit' && origin === 'detail' && current ? 'detail' : 'list'); }
+function show(name) {
+  stopTimers();
+  screen = name;
+  for (const id of ['gate', 'list', 'detail', 'alerts', 'edit']) $(id).hidden = id !== name;
+  if (name !== 'detail') $('detail').textContent = '';
+  if (name !== 'alerts') $('alerts').textContent = '';
+  if (name !== 'edit') { $('edit').textContent = ''; editing = null; }
+  if (name === 'list') { current = null; renderList(); }
+  else $('items').textContent = '';
+  if (name === 'detail') renderDetail();
+  if (name === 'alerts') renderAlerts();
+  if (PARENT[name]) pushGuard();
+  scrollTo(0, 0);
+}
+
+let timers = [];
+function stopTimers() { timers.forEach(clearInterval); timers = []; }
+
+/* ---------- unlock ---------- */
+function codeBoxes() {
+  const v = $('code').value;
+  [...$('boxes').children].forEach((d, i) => { d.textContent = v[i] || ''; d.classList.toggle('act', i === v.length); });
+}
+function gateMode() {
+  $('fCode').hidden = !!token;
+  $('setup').hidden = enrolled;
+  $('fields').classList.toggle('push', enrolled);
+  if (enrolled) $('secret').textContent = '';
+  $('fConfirm').hidden = !!meta; $('hint').hidden = !!meta;
+  $('gateBtn').textContent = meta ? 'Enter' : 'Create vault';
+  codeBoxes();
+}
+function fail(node) { node.classList.add('err'); node.classList.remove('glitch'); void node.offsetWidth; node.classList.add('glitch'); }
+function clearErrors() { for (const n of [$('boxes'), $('master')]) n.classList.remove('err', 'glitch'); $('gateMsg').textContent = ''; }
+$('code').oninput = () => { $('code').value = $('code').value.replace(/\D/g, '').slice(0, 6); clearErrors(); codeBoxes(); };
+$('master').oninput = clearErrors;
+
+async function load() {
+  try {
+    const s = await call('getSetup');
+    enrolled = s.enrolled;
+    meta = s.hasVault ? true : null;
+    $('secret').textContent = enrolled ? '' : s.secret.match(/.{1,4}/g).join(' ');
+    gateMode();
+    $('state').textContent = 'locked'; $('gateBtn').disabled = false;
+  } catch (e) { $('state').textContent = 'offline'; $('gateMsg').textContent = 'could not load: ' + e.message; }
+}
+
+$('gate').onsubmit = async ev => {
+  ev.preventDefault();
+  if ($('gateBtn').disabled) return;
+  const pw = $('master').value, say = t => { $('gateMsg').textContent = t; };
+  clearErrors();
+  if (!meta && pw.length < 8) return say('use 8+ characters');
+  if (!meta && pw !== $('confirm').value) return say('passwords do not match');
+  if (!token && $('code').value.length !== 6) return fail($('boxes'));
+  const idle = $('gateBtn').textContent;
+  $('gateBtn').disabled = true; $('gateBtn').textContent = 'Opening…';
+  $('gate').classList.add('busy'); $('state').textContent = 'decrypting your vault';
+  let wrongMaster = false;
+  try {
+    if (!token) { token = await call('login', $('code').value); enrolled = true; }
+    if (!meta) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const k = await derive(pw, salt, ITERATIONS);
+      const check = await seal(k, 'check', 'vault-ok');
+      await call('initVault', token, { salt: b64(salt), iterations: ITERATIONS, checkIv: check.iv, check: check.data });
+    }
+    const v = await call('getVault', token);
+    const k = await derive(pw, unb64(v.meta.salt), v.meta.iterations);
+    try { await open_(k, 'check', v.meta.checkIv, v.meta.check); }
+    catch (e) { wrongMaster = true; throw e; }
+    const list = [];
+    for (const r of v.items) list.push({ id: r.id, ...(await open_(k, r.id, r.iv, r.data)) });
+    meta = v.meta; key = k; items = list; lastActive = Date.now();
+    $('gate').reset(); gateMode();
+    $('gate').classList.remove('busy'); $('state').textContent = 'locked';
+    enter();
+  } catch (e) {
+    const message = String(e.message || e);
+    if (message.includes('Session expired')) token = null;
+    $('gate').classList.remove('busy'); $('state').textContent = 'locked';
+    $('gateBtn').textContent = idle; gateMode();
+    if (wrongMaster) fail($('master'));
+    else if (message.includes('already used code')) { $('code').value = ''; codeBoxes(); fail($('boxes')); }
+    else say(message.replace(/^Error: /, ''));
+  }
+  $('gateBtn').disabled = false;
+};
+
+function lock() {
+  if (!key) return;
+  call('logout', token).catch(() => {}); token = null;
+  session++; key = null; items = []; current = null;
+  clearTimeout(toastTimer); $('toast').hidden = true; $('sheet').hidden = true; $('sheetTitle').textContent = '';
+  $('gate').reset(); $('search').value = ''; clearErrors(); gateMode();
+  show('gate'); $('state').textContent = 'locked';
+}
+
+/* ---------- list ---------- */
+let open = { password: true, pin: true };
+try { open = { ...open, ...JSON.parse(localStorage.getItem('vault.sections')) }; } catch (e) {}
+
+function enter() {
+  show('list');
+  $('items').classList.add('intro');
+  [...$('items').querySelectorAll('.item')].forEach((r, i) => { r.style.animationDelay = Math.min(i, 8) * 0.07 + 's'; });
+  setTimeout(() => $('items').classList.remove('intro'), 1500);
+}
+function row(it, action, info) {
+  const bad = problems(it);
+  const sub = info || el('p', { class: 'meta' + (bad.length ? ' bad' : '') },
+    bad.length ? bad.join(' · ') : typeOf(it) === 'pin' ? 'card pin · ••••' : it.user || '');
+  const go = () => { current = it.id; show('detail'); };
+  return el('div', { class: 'item', onclick: go },
+    logo(it),
+    el('div', { class: 'grow', role: 'button', tabindex: 0, onkeydown: e => { if (e.key === 'Enter') go(); } },
+      el('p', { class: 'name' }, it.site), sub),
+    action);
+}
+function actionFor(it) {
+  if (typeOf(it) === 'password') return btn('Copy', e => { e.stopPropagation(); copy(it.password, true, e.currentTarget); }, 'ghost');
+  let timer = 0, shown = null;
+  const hide = (b, r) => { clearInterval(timer); if (shown) shown.remove(); shown = null; r.hidden = false; b.textContent = 'Show'; };
+  return btn('Show', e => {
+    e.stopPropagation();
+    const b = e.currentTarget, sub = b.closest('.item').querySelector('.meta:not(.shown)');
+    if (shown) return hide(b, sub);
+    let left = 10;
+    const count = el('span', {}, ' · 10s');
+    shown = el('p', { class: 'meta shown' }, el('span', { class: 'pinv' }, it.password), count);
+    sub.hidden = true; sub.after(shown); b.textContent = 'Hide';
+    timer = setInterval(() => { if (--left <= 0) hide(b, sub); else count.textContent = ' · ' + left + 's'; }, 1000);
+    timers.push(timer);
+  }, 'ghost');
+}
+function renderList() {
+  stopTimers();
+  const q = $('search').value.toLowerCase();
+  const bad = items.filter(i => problems(i).length).length;
+  $('alertBtn').hidden = !bad;
+  $('alertText').textContent = bad + (bad === 1 ? ' alert' : ' alerts');
+  $('search').hidden = !items.length;
+  const box = $('items');
+  box.textContent = '';
+  box.classList.toggle('empty', !items.length);
+  if (!items.length) return void box.append(el('p', { class: 'name' }, 'nothing here yet'), el('p', { class: 'meta' }, 'add your first password or pin'));
+  const found = items.filter(i => (i.site + ' ' + (i.user || '')).toLowerCase().includes(q))
+    .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.site.localeCompare(b.site));
+  for (const type of ['password', 'pin']) {
+    const group = found.filter(i => typeOf(i) === type);
+    const rows = el('div', {}, ...group.map(i => row(i, actionFor(i))));
+    rows.hidden = !open[type] && !q;
+    const head = btn('', () => {
+      open[type] = !open[type]; rows.hidden = !open[type];
+      head.setAttribute('aria-expanded', open[type]);
+      try { localStorage.setItem('vault.sections', JSON.stringify(open)); } catch (e) {}
+    }, 'sec', { 'aria-expanded': String(!rows.hidden) });
+    head.append(el('span', { class: 'grow' }, type), el('span', {}, String(group.length)), svg(['M6 9l6 6 6-6'], 16));
+    box.append(head, rows);
+  }
+}
+
+/* ---------- alerts ---------- */
+function headEl(backText, title, onBackClick) {
+  return el('div', { class: 'head' }, btn(backText, onBackClick, 'ghost'), el('h2', {}, title), el('span', { class: 'spacer' }));
+}
+function renderAlerts() {
+  const bad = items.filter(i => problems(i).length);
+  $('alerts').textContent = '';
+  $('alerts').append(headEl('Back', 'alerts', () => show('list')),
+    el('div', {}, ...bad.map(i => row(i, btn('Fix', e => { e.stopPropagation(); openEdit(i); }, 'ghost')))));
+  if (!bad.length) $('alerts').append(el('p', { class: 'meta center' }, 'all good'));
+}
+
+/* ---------- details ---------- */
+function renderDetail() {
+  const it = items.find(i => i.id === current);
+  if (!it) return show('list');
+  const pin = typeOf(it) === 'pin', box = $('detail');
+  box.textContent = '';
+  box.append(headEl('Back', it.site, () => show('list')), el('div', { class: 'row', style: 'justify-content:center' }, logo(it)));
+  if (!pin && it.user) box.append(el('div', { class: 'block' }, el('span', { class: 'lbl' }, 'user'),
+    el('div', { class: 'row' }, el('p', { class: 'value grow' }, it.user), btn('Copy', e => copy(it.user, false, e.currentTarget), 'ghost'))));
+  const value = el('p', { class: 'value grow' }, '••••••••••••');
+  let hidden = true;
+  const toggle = btn('Show', e => {
+    hidden = !hidden;
+    value.textContent = hidden ? '••••••••••••' : it.password;
+    e.currentTarget.textContent = hidden ? 'Show' : 'Hide';
+  }, 'ghost');
+  box.append(el('div', { class: 'block' }, el('span', { class: 'lbl' }, pin ? 'pin' : 'password'),
+    el('div', { class: 'row' }, value, toggle, pin ? null : btn('Copy', e => copy(it.password, true, e.currentTarget), 'ghost')),
+    pin ? null : meterEl('password', it.password)));
+  box.append(el('div', { class: 'block' }, el('span', { class: 'lbl' }, 'rotate'),
+    el('p', { class: 'name' }, it.rotate ? it.rotate + ' days' : 'off')));
+  if (it.history?.length) {
+    const list = el('div', { hidden: true }, ...it.history.map(h => el('div', { class: 'row' },
+      el('p', { class: 'meta grow' }, 'until ' + new Date(h.until).toLocaleDateString('en-GB')),
+      btn('Copy', e => copy(h.value, true, e.currentTarget), 'ghost'))));
+    box.append(el('div', { class: 'block' }, el('span', { class: 'lbl' }, 'previous'),
+      el('div', { class: 'row' }, el('p', { class: 'name grow' }, it.history.length + ' saved'),
+        btn('View', () => { list.hidden = !list.hidden; }, 'ghost')), list));
+  }
+  const url = pin ? '' : linkOf(it);
+  const bottom = el('div', { class: 'screen push', style: 'flex:none' });
+  if (url) {
+    const a = el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' });
+    bottom.append(btn('Open', () => { a.click(); }, 'wide'));
+  }
+  bottom.append(btn('Edit', () => openEdit(it), 'primary wide'));
+  box.append(bottom);
+}
+
+/* ---------- new / edit ---------- */
+function random(max) {
+  const limit = 256 - (256 % max);
+  let n;
+  do { [n] = crypto.getRandomValues(new Uint8Array(1)); } while (n >= limit);
+  return n % max;
+}
+const SETS = { upper: 'ABCDEFGHJKLMNPQRSTUVWXYZ', lower: 'abcdefghijkmnpqrstuvwxyz', digits: '23456789', symbols: '!@#$%&*-_=+?' };
+function generate(length, use) {
+  const sets = Object.keys(SETS).filter(k => use[k]).map(k => SETS[k]), all = sets.join('');
+  let out;
+  // Retry until every chosen kind appears at least once.
+  do { out = Array.from({ length }, () => all[random(all.length)]).join(''); }
+  while (!sets.every(s => [...out].some(c => s.includes(c))));
+  return out;
+}
+function generatePin(length) {
+  let pin;
+  do { pin = Array.from({ length }, () => random(10)).join(''); } while (weakPin(pin));
+  return pin;
+}
+
+function openEdit(it) {
+  origin = screen;
+  show('edit');
+  editing = it || null;
+  const f = { type: it ? typeOf(it) : 'password', site: it?.site || '', user: it?.user || '', url: it?.url || '',
+    value: it?.password || '', fav: !!it?.fav, rotate: it?.rotate || 0, color: it?.color || 'blue',
+    length: 20, digits: 4, use: { upper: true, lower: true, digits: true, symbols: true }, more: false };
+  drawEdit(f);
+}
+
+function drawEdit(f) {
+  const form = $('edit'), pin = f.type === 'pin';
+  stopTimers();
+  form.textContent = '';
+  const msg = el('p', { class: 'msg', role: 'alert' });
+  form.append(headEl('Cancel', editing ? 'edit' : 'new item', back));
+  if (!editing) {
+    // Switching type clears the secret, so a password never ends up in a PIN.
+    const tab = (type, text) => btn(text, () => { if (f.type !== type) { f.type = type; f.value = ''; drawEdit(f); } }, '', { role: 'tab', 'aria-selected': String(f.type === type) });
+    form.append(el('div', { class: 'tabs', role: 'tablist' }, tab('password', 'password'), tab('pin', 'card pin')));
+  }
+  const field = (id, label, value, set, attrs) => el('div', {}, el('label', { class: 'lbl', for: id }, label),
+    el('input', { id, class: 'field', value, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', oninput: e => set(e.target.value), ...attrs }));
+
+  const input = el('input', { id: 'pass', class: 'field grow' + (pin ? ' pin' : ''), value: f.value, autocomplete: 'off', spellcheck: 'false',
+    autocapitalize: 'off', maxlength: pin ? 12 : 128, inputmode: pin ? 'numeric' : 'text' });
+  let meter = meterEl(f.type, f.value);
+  const refresh = () => { const next = meterEl(f.type, f.value); meter.replaceWith(next); meter = next; };
+  input.oninput = () => {
+    stopTimers();
+    if (pin) input.value = input.value.replace(/\D/g, '');
+    f.value = input.value; msg.textContent = ''; refresh();
+  };
+  // The real value is set at once; only the display scrambles for half a second.
+  const roll = () => {
+    stopTimers();
+    f.value = pin ? generatePin(f.digits) : generate(f.length, f.use);
+    msg.textContent = ''; refresh();
+    const chars = pin ? '0123456789' : Object.values(SETS).join('');
+    let ticks = 8;
+    const timer = setInterval(() => {
+      if (--ticks <= 0) { clearInterval(timer); input.value = f.value; return; }
+      const settled = Math.floor(f.value.length * (8 - ticks) / 8);
+      input.value = f.value.slice(0, settled) + Array.from({ length: f.value.length - settled }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    }, 60);
+    timers.push(timer);
+  };
+  const reload = btn('', () => { reload.classList.remove('spin'); void reload.offsetWidth; reload.classList.add('spin'); roll(); }, 'gen', { 'aria-label': 'generate' });
+  reload.append(svg(RELOAD));
+  const secret = el('div', {}, el('label', { class: 'lbl', for: 'pass' }, pin ? 'pin' : 'password'), el('div', { class: 'row' }, input, reload));
+
+  if (pin) {
+    const swatch = name => btn('', e => {
+      f.color = name;
+      for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b === e.currentTarget);
+    }, 'swatch', { 'aria-label': name, 'aria-pressed': String(f.color === name), style: 'background:' + COLORS[name] });
+    form.append(el('div', {}, el('span', { class: 'lbl' }, 'color'), el('div', { class: 'chips' }, ...Object.keys(COLORS).map(swatch))));
+    form.append(field('site', 'name', f.site, v => { f.site = v; }, { maxlength: 60 }), secret);
+    const digit = n => btn(String(n), e => {
+      f.digits = n;
+      for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b === e.currentTarget);
+      roll();
+    }, '', { 'aria-pressed': String(f.digits === n) });
+    form.append(el('div', {}, el('span', { class: 'lbl' }, 'digits'), el('div', { class: 'chips' }, digit(4), digit(6))));
+  } else {
+    let icon = logo({ type: 'password', site: f.site });
+    const site = el('input', { id: 'site', class: 'field grow', value: f.site, autocomplete: 'off', maxlength: 60, oninput: e => {
+      f.site = e.target.value;
+      const next = logo({ type: 'password', site: f.site }); icon.replaceWith(next); icon = next;
+    } });
+    form.append(el('div', {}, el('label', { class: 'lbl', for: 'site' }, 'app'), el('div', { class: 'row' }, icon, site)));
+    form.append(field('user', 'user', f.user, v => { f.user = v; }), secret, meter);
+    const label = el('label', { class: 'lbl', for: 'len' }, 'length · ' + f.length);
+    form.append(el('div', {}, label, el('input', { id: 'len', type: 'range', min: 8, max: 64, value: f.length,
+      oninput: e => { f.length = Number(e.target.value); label.textContent = 'length · ' + f.length; },
+      onchange: roll })));
+    const chip = (k, text) => btn(text, e => {
+      if (f.use[k] && Object.values(f.use).filter(Boolean).length === 1) return;
+      f.use[k] = !f.use[k]; e.currentTarget.setAttribute('aria-pressed', f.use[k]); roll();
+    }, '', { 'aria-pressed': String(f.use[k]) });
+    form.append(el('div', { class: 'chips' }, chip('upper', 'A–Z'), chip('lower', 'a–z'), chip('digits', '0–9'), chip('symbols', '!@#')));
+  }
+
+  const choice = [0, 30, 90, 180].concat([0, 30, 90, 180].includes(f.rotate) ? [] : [f.rotate]);
+  const extra = el('div', { class: 'screen', style: 'flex:none', hidden: !f.more },
+    el('div', {}, el('span', { class: 'lbl' }, 'rotate'), el('div', { class: 'chips' }, ...choice.map(n => btn(n ? n + 'd' : 'off', e => {
+      f.rotate = n;
+      for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b === e.currentTarget);
+    }, '', { 'aria-pressed': String(f.rotate === n) })))),
+    el('label', { class: 'favrow' }, el('span', { class: 'lbl grow' }, 'favorite'),
+      el('input', { type: 'checkbox', checked: f.fav, onchange: e => { f.fav = e.target.checked; } })),
+    pin ? null : field('url', 'url', f.url, v => { f.url = v; }, { inputmode: 'url', placeholder: 'https://' }));
+  const more = btn(f.more ? '− Less' : '+ More', () => {
+    f.more = !f.more; extra.hidden = !f.more;
+    more.textContent = f.more ? '− Less' : '+ More'; more.setAttribute('aria-expanded', f.more);
+  }, 'ghost', { 'aria-expanded': String(f.more), style: 'align-self:flex-start' });
+  form.append(more, extra, msg);
+
+  const save = el('button', { class: 'primary wide' }, 'Save');
+  const bottom = el('div', { class: 'screen push', style: 'flex:none' });
+  if (editing) bottom.append(btn('Delete', askDelete, 'wide danger'));
+  bottom.append(save);
+  form.append(bottom);
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    if (save.disabled) return;
+    const isPin = f.type === 'pin', site = f.site.trim();
+    if (!site) return void (msg.textContent = isPin ? 'add a name' : 'add the app');
+    if (!f.value) return void (msg.textContent = isPin ? 'add a pin' : 'add a password');
+    if (isPin && !/^\d{4,12}$/.test(f.value)) return void (msg.textContent = 'a pin is 4 to 12 digits');
+    stopTimers(); input.value = f.value;
+    const mine = session, old = editing, id = old ? old.id : crypto.randomUUID();
+    const data = { type: f.type, site, user: isPin ? '' : f.user.trim(), url: isPin ? '' : f.url.trim(), password: f.value,
+      fav: f.fav, rotate: f.rotate, history: old?.history || [], changedAt: old?.changedAt || Date.now() };
+    if (isPin) data.color = f.color;
+    if (old && old.password !== f.value) {
+      data.changedAt = Date.now();
+      if (old.password) data.history = [{ value: old.password, until: Date.now() }, ...data.history].slice(0, 5);
+    }
+    save.disabled = true; save.textContent = 'Saving…';
+    try {
+      await call('saveItem', token, { id, due: dueOf(data), ...(await seal(key, id, data)) });
+      if (mine !== session) return;
+      items = items.filter(i => i.id !== id).concat({ id, ...data });
+      if (screen === 'edit' && editing === old) { current = id; show(old && origin === 'detail' ? 'detail' : 'list'); }
+      else if (screen === 'list') renderList();
+      toast('saved');
+    } catch (e) { msg.textContent = 'not saved: ' + e.message; save.disabled = false; save.textContent = 'Save'; }
+  };
+}
+
+function askDelete() {
+  $('sheetTitle').textContent = 'delete ' + editing.site.toLowerCase() + '?';
+  $('sheet').hidden = false; pushGuard(); $('no').focus();
+}
+$('no').onclick = () => { $('sheet').hidden = true; };
+$('yes').onclick = async () => {
+  if (!editing) return;
+  const mine = session, id = editing.id;
+  $('yes').disabled = true;
+  try {
+    await call('deleteItem', token, id);
+    if (mine === session) { items = items.filter(i => i.id !== id); $('sheet').hidden = true; show('list'); toast('deleted'); }
+  } catch (e) { $('sheet').hidden = true; toast('not deleted: ' + e.message); }
+  $('yes').disabled = false;
+};
+
+$('add').onclick = () => openEdit();
+$('lock').onclick = lock;
+$('alertBtn').onclick = () => show('alerts');
+$('search').oninput = renderList;
+
+/* ---------- background ---------- */
+function rain() {
+  const ns = 'http://www.w3.org/2000/svg', box = $('rain'), chars = '01<>/#$%';
+  const columns = Math.min(18, Math.ceil(innerWidth / 26));
+  box.textContent = '';
+  for (let c = 0; c < columns; c++) {
+    const t = document.createElementNS(ns, 'text'), x = 12 + c * (innerWidth / columns), d = 7 + Math.random() * 8;
+    t.setAttribute('class', 'fall'); t.setAttribute('fill', '#4ADE80'); t.setAttribute('font-size', '13');
+    t.setAttribute('style', 'animation-duration:' + d + 's;animation-delay:-' + Math.random() * d + 's');
+    for (let j = 0; j < 12; j++) {
+      const s = document.createElementNS(ns, 'tspan');
+      s.setAttribute('x', x); s.setAttribute('dy', 18); s.setAttribute('fill-opacity', ((j + 1) / 12 * 0.24).toFixed(2));
+      s.textContent = chars[Math.floor(Math.random() * chars.length)];
+      t.append(s);
+    }
+    box.append(t);
+  }
+}
+
+/* ---------- auto lock ---------- */
+const expired = () => !DEMO && Date.now() - lastActive > LOCK_MS;
+for (const ev of ['pointerdown', 'keydown', 'input']) {
+  addEventListener(ev, () => { if (expired()) lock(); lastActive = Date.now(); clearClipboard(); }, true);
+}
+setInterval(() => { if (expired()) lock(); }, 5000);
+document.addEventListener('visibilitychange', () => {
+  document.body.classList.toggle('paused', document.hidden);
+  if (expired()) lock();
+  clearClipboard();
+});
+addEventListener('focus', clearClipboard);
+
+async function startDemo() {
+  key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const now = Date.now();
+  items = [
+    { id: 'd1', type: 'password', site: 'Discord', user: 'demo@example.com', password: 't7#Qm-Wz4!kP9rLx2@', fav: true, changedAt: now, history: [{ value: 'old-demo-1', until: now - 9 * DAY }] },
+    { id: 'd2', type: 'password', site: 'Gmail', user: 'demo@example.com', password: 'sunshine1', changedAt: now - 25 * DAY, rotate: 30 },
+    { id: 'd3', type: 'password', site: 'Netflix', user: 'demo', password: 'sunshine1', changedAt: now },
+    { id: 'd4', type: 'pin', site: 'Blue card', password: '7294', color: 'blue', changedAt: now },
+    { id: 'd5', type: 'pin', site: 'Orange card', password: '5826', color: 'orange', changedAt: now },
+  ];
+  $('demo').hidden = false; $('lock').hidden = true;
+  enter();
+}
+
+rain();
+if (DEMO) startDemo(); else { gateMode(); load(); }
+</script>
+</body>
+</html>
