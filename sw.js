@@ -1,4 +1,4 @@
-const CACHE = 'vault-shell-v1';
+const CACHE = 'vault-shell-v2';
 const SHELL = ['./', './index.html', './manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
